@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🌿 AuraSense | Smart Air Quality & Weather Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- Font Awesome 6 (free icons) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  }
+
+  body {
+    background: linear-gradient(145deg, #0b2b40 0%, #0a1a2a 100%);
+    min-height: 100vh;
+    padding: 2rem 1.5rem;
+  }
+
+  /* glassmorphic container */
+  .dashboard {
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  /* header */
+  .hero {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .hero h1 {
+    font-size: 2.7rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #ffffff, #b8e1fc);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    letter-spacing: -0.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero h1 i {
+    background: none;
+    color: #7ed6df;
+    font-size: 2.4rem;
+    background-clip: unset;
+    -webkit-background-clip: unset;
+  }
+
+  .sub {
+    color: #b0d4ee;
+    margin-top: 8px;
+    font-weight: 500;
+  }
+
+  /* search bar premium */
+  .search-section {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+  }
+
+  .search-wrapper {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(12px);
+    border-radius: 60px;
+    padding: 4px 4px 4px 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(255,255,255,0.25);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    transition: all 0.2s;
+  }
+
+  .search-wrapper:focus-within {
+    border-color: #6cdfe6;
+    box-shadow: 0 8px 25px rgba(108,223,230,0.3);
+  }
+
+  .search-wrapper i {
+    color: #c0e0ff;
+    font-size: 1.2rem;
+  }
+
+  #city {
+    background: transparent;
+    border: none;
+    padding: 14px 0;
+    font-size: 1.1rem;
+    width: 240px;
+    outline: none;
+    color: white;
+    font-weight: 500;
+  }
+
+  #city::placeholder {
+    color: #cbdbe6;
+    font-weight: 400;
+  }
+
+  button {
+    background: linear-gradient(105deg, #2d9cdb, #6c5ce7);
+    border: none;
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 1rem;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button:hover {
+    transform: scale(1.02);
+    background: linear-gradient(105deg, #3aaae9, #7d6ef0);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+  }
+
+  /* main grid layout */
+  .grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 1.8rem;
+    margin-bottom: 2rem;
+  }
+
+  /* cards universal */
+  .glass-card {
+    background: rgba(18, 28, 40, 0.65);
+    backdrop-filter: blur(14px);
+    border-radius: 2rem;
+    padding: 1.5rem 1.8rem;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+    transition: all 0.2s ease;
+  }
+
+  .card-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 1.3rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-left: 4px solid #4cd9e4;
+    padding-left: 16px;
+    color: #f0fcff;
+  }
+
+  /* AQI main display */
+  .aqi-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+  .aqi-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    border: 3px solid rgba(255,255,255,0.4);
+    margin-bottom: 1rem;
+  }
+  .aqi-value {
+    font-size: 4.2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .aqi-label {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 500;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,0,0,0.5);
+    padding: 8px 20px;
+    border-radius: 60px;
+    font-weight: 600;
+    font-size: 1.2rem;
+    margin-top: 8px;
+  }
+
+  .weather-details {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 20px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 1.5rem;
+    padding: 1rem 1.2rem;
+  }
+  .weather-item {
+    text-align: center;
+    flex: 1;
+  }
+  .weather-item i {
+    font-size: 2rem;
+    color: #6cdfe6;
+  }
+  .weather-item span {
+    display: block;
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+  .weather-item strong {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .quality-factors {
+    display: flex;
+    gap: 20px;
+    justify-content: space-between;
+    margin-top: 20px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 1.2rem;
+    padding: 1rem;
+  }
+  .factor {
+    text-align: center;
+    flex: 1;
+  }
+  .factor .badge-good, .factor .badge-moderate, .factor .badge-poor {
+    font-weight: bold;
+    border-radius: 30px;
+    padding: 5px 10px;
+    display: inline-block;
+    font-size: 0.8rem;
+  }
+
+  /* chart container */
+  .chart-container {
+    margin-top: 10px;
+  }
+  canvas {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 10px;
+    max-height: 280px;
+    width: 100%;
+  }
+
+  .prediction-box {
+    background: #071a24b3;
+    border-radius: 1.5rem;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+  .prediction-text {
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
+  .prediction-badge {
+    background: #4c6ef5;
+    padding: 6px 18px;
+    border-radius: 40px;
+    font-weight: bold;
+    font-size: 1.4rem;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 2rem;
+    color: #8aaec0;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 880px) {
+    .grid-2col {
+      grid-template-columns: 1fr;
+    }
+    .hero h1 {
+      font-size: 2rem;
+    }
+  }
+
+  /* pollutant colors */
+  .good-bg { color: #a3e4a1; text-shadow: 0 0 3px #0f3b1f; }
+  .moderate-bg { color: #ffe19c; }
+  .unhealthy-bg { color: #ff9f7c; }
+  .very-unhealthy-bg { color: #f76c6c; }
+  .hazardous-bg { color: #d46b9e; }
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="hero">
+    <h1><i class="fas fa-leaf"></i> AuraSense <span style="font-size: 1.8rem;">🌤️</span></h1>
+    <p class="sub">Real-time Air Quality + Weather Intelligence | Good vs Bad elements analysis</p>
+  </div>
+
+  <div class="search-section">
+    <div class="search-wrapper">
+      <i class="fas fa-map-marker-alt"></i>
+      <input type="text" id="city" placeholder="e.g., London, Mumbai, New York" value="Delhi">
+    </div>
+    <button onclick="searchWeatherAndAQI()"><i class="fas fa-search"></i> Analyze Air</button>
+  </div>
+
+  <div class="grid-2col">
+    <!-- LEFT: AQI + WEATHER + QUALITY ELEMENTS -->
+    <div class="glass-card" id="mainInfoCard">
+      <div class="card-title"><i class="fas fa-wind"></i> Air Quality Index & Environment</div>
+      <div id="dynamicAqiContent">
+        <!-- dynamic content loaded via js -->
+        <div style="text-align:center; padding: 2rem;"><i class="fas fa-cloud-sun fa-3x"></i><br/>Search a city to see AQI & weather</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: HISTORY CHART + PREDICTION -->
+    <div class="glass-card">
+      <div class="card-title"><i class="fas fa-chart-line"></i> AQI Trend (simulated history)</div>
+      <div class="chart-container">
+        <canvas id="aqiChart" width="400" height="220" style="max-height: 240px; width:100%"></canvas>
+      </div>
+      <div id="predictionPanel" class="prediction-box">
+        <span class="prediction-text"><i class="fas fa-brain"></i> AI Next-hour Forecast</span>
+        <span id="predictionValue" class="prediction-badge">--</span>
+      </div>
+      <div class="quality-factors" id="qualityElements">
+        <div class="factor"><i class="fas fa-smog"></i> <span id="pm25Status">--</span></div>
+        <div class="factor"><i class="fas fa-tint"></i> <span id="ozoneStatus">--</span></div>
+        <div class="factor"><i class="fas fa-leaf"></i> <span id="overallStatus">--</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-card" style="margin-top: 0rem;">
+    <div class="card-title"><i class="fas fa-clinic-medical"></i> Health Advisory & Good/Bad Elements</div>
+    <div id="healthAdvice" style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between;">
+      <span>✨ Loading insights...</span>
+    </div>
+  </div>
+</div>
+<footer>
+  <i class="fas fa-charging-station"></i> Data: OpenWeatherMap (Air Pollution & Weather) | Smart AQI color bands
+</footer>
+
+<script>
+  const API_KEY = "12172c4a960926deef59f34d08d3dcb5";
+  let currentChart = null;
+  let currentCityData = { lat: null, lon: null, name: "" };
+
+  // Helper: get AQI category & color & emoji + good/bad classification
+  function getAQIDetails(aqiValue) {
+    let category = "";
+    let colorClass = "";
+    let emoji = "";
+    let healthTip = "";
+    let goodElements = [];
+    let badElements = [];
+    if (aqiValue === 1) {
+      category = "Good";
+      colorClass = "#2ecc71";
+      emoji = "😍🟢";
+      healthTip = "Excellent air! Perfect for outdoor activities.";
+      goodElements = ["Low Particulates", "Clean Ozone", "Fresh微风"];
+      badElements = [];
+    } else if (aqiValue === 2) {
+      category = "Fair";
+      colorClass = "#f1c40f";
+      emoji = "😊🟡";
+      healthTip = "Moderate air quality. Sensitive groups should limit prolonged exertion.";
+      goodElements = ["Acceptable PM2.5", "Moderate humidity"];
+      badElements = ["Rising ozone near roads"];
+    } else if (aqiValue === 3) {
+      category = "Moderate";
+      colorClass = "#e67e22";
+      emoji = "😷🟠";
+      healthTip = "Unhealthy for sensitive groups. Consider reducing outdoor time.";
+      goodElements = [];
+      badElements = ["Particulate matter elevated", "Possible irritants"];
+    } else if (aqiValue === 4) {
+      category = "Unhealthy";
+      colorClass = "#e74c3c";
+      emoji = "🤢🔴";
+      healthTip = "Health alert: everyone may experience effects. Stay indoors!";
+      goodElements = [];
+      badElements = ["High PM2.5", "Nitrogen dioxide", "Risk for respiratory"];
+    } else {
+      category = "Very Unhealthy / Hazardous";
+      colorClass = "#9b59b6";
+      emoji = "💀🟣";
+      healthTip = "Emergency conditions: avoid all outdoor exposure. Use air purifiers.";
+      goodElements = [];
+      badElements = ["Severe particle pollution", "Toxic compounds", "Close windows"];
+    }
+    return { category, colorClass, emoji, healthTip, goodElements, badElements, aqiValue };
+  }
+
+  // function to fetch weather + AQI simultaneously
+  async function searchWeatherAndAQI() {
+    const cityInput = document.getElementById("city").value.trim();
+    if (!cityInput) {
+      alert("Please enter a city name 🌍");
+      return;
+    }
+    try {
+      // 1) geocoding
+      const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(cityInput)}&limit=1&appid=${API_KEY}`;
+      const geoResp = await fetch(geoUrl);
+      const geoData = await geoResp.json();
+      if (!geoData.length) {
+        alert(`City "${cityInput}" not found. Try another name.`);
+        return;
+      }
+      const lat = geoData[0].lat;
+      const lon = geoData[0].lon;
+      const cityName = geoData[0].name;
+      currentCityData = { lat, lon, name: cityName };
+
+      // 2) Air pollution data
+      const airUrl = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+      const airResp = await fetch(airUrl);
+      const airData = await airResp.json();
+      const aqiMain = airData.list[0].main.aqi; // 1-5
+      const components = airData.list[0].components;
+      
+      // 3) Weather data (current)
+      const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+      const weatherResp = await fetch(weatherUrl);
+      const weatherData = await weatherResp.json();
+      const tempC = weatherData.main.temp;
+      const feelsLike = weatherData.main.feels_like;
+      const humidity = weatherData.main.humidity;
+      const weatherMain = weatherData.weather[0].main;
+      const weatherDesc = weatherData.weather[0].description;
+      const windSpeed = weatherData.wind.speed;
+      const iconCode = weatherData.weather[0].icon;
+
+      // prepare AQI details
+      const aqiDetails = getAQIDetails(aqiMain);
+      
+      // Build left panel (AQI + weather + good/bad quality elements)
+      const weatherIconUrl = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+      
+      let goodBadHtml = `
+        <div class="aqi-metric">
+          <div class="aqi-circle" style="background: radial-gradient(circle at 30% 20%, ${aqiDetails.colorClass}30, #00000055); border-color: ${aqiDetails.colorClass}">
+            <div class="aqi-value" style="color:${aqiDetails.colorClass}">${aqiMain}</div>
+            <div class="aqi-label">AQI Scale</div>
+          </div>
+          <div class="status-badge" style="background: ${aqiDetails.colorClass}30; border:1px solid ${aqiDetails.colorClass}">
+            <i class="fas ${aqiMain<=2 ? 'fa-smile-wink' : (aqiMain===3 ? 'fa-meh' : 'fa-skull-crosswalk')}"></i> 
+            ${aqiDetails.category} ${aqiDetails.emoji}
+          </div>
+        </div>
+        <div class="weather-details">
+          <div class="weather-item"><i class="fas fa-thermometer-half"></i><span>Temperature</span><strong>${tempC.toFixed(1)}°C</strong></div>
+          <div class="weather-item"><i class="fas fa-temperature-low"></i><span>Feels like</span><strong>${feelsLike.toFixed(1)}°C</strong></div>
+          <div class="weather-item"><i class="fas fa-tint"></i><span>Humidity</span><strong>${humidity}%</strong></div>
+          <div class="weather-item"><i class="fas fa-wind"></i><span>Wind</span><strong>${windSpeed.toFixed(1)} m/s</strong></div>
+          <div class="weather-item"><img src="${weatherIconUrl}" style="width:40px; vertical-align:middle" alt="weather"><span>${weatherMain}</span><strong>${weatherDesc}</strong></div>
+        </div>
+      `;
+      
+      // Extra pollutant elements (Good/Bad detailed)
+      const pm25 = components.pm2_5 ? components.pm2_5.toFixed(1) : 'N/A';
+      const pm10 = components.pm10 ? components.pm10.toFixed(1) : 'N/A';
+      const no2 = components.no2 ? components.no2.toFixed(1) : 'N/A';
+      const o3 = components.o3 ? components.o3.toFixed(1) : 'N/A';
+      
+      // determine good/bad based on thresholds (ug/m3)
+      const isPM25Good = (components.pm2_5 || 0) < 35;
+      const isPM10Good = (components.pm10 || 0) < 50;
+      const isO3Good = (components.o3 || 0) < 100;
+      
+      const goodElementsList = [];
+      const badElementsList = [];
+      if (isPM25Good) goodElementsList.push(`PM2.5 (${pm25} µg/m³) ✅`); else badElementsList.push(`PM2.5 ${pm25} µg/m³ ⚠️`);
+      if (isPM10Good) goodElementsList.push(`PM10 (${pm10} µg/m³) ✅`); else badElementsList.push(`PM10 ${pm10} µg/m³ ⚠️`);
+      if (isO3Good) goodElementsList.push(`Ozone (${o3} µg/m³) ✅`); else badElementsList.push(`Ozone ${o3} µg/m³ ⚠️`);
+      if (components.no2 > 40) badElementsList.push(`NO₂ ${no2} µg/m³ 🔴`); else goodElementsList.push(`NO₂ moderate (${no2}) ✅`);
+      
+      // show pollutant specific panel
+      const pollutantHtml = `
+        <div style="margin-top: 1rem; background: #0b1a2a70; border-radius: 1.2rem; padding: 0.8rem;">
+          <div style="display: flex; justify-content: space-between; flex-wrap:wrap; gap: 12px;">
+            <div><i class="fas fa-smog"></i> <strong>PM2.5:</strong> ${pm25} <span style="color:${isPM25Good ? '#a3e4a1' : '#ffaa88'}">${isPM25Good ? 'Good' : 'Elevated'}</span></div>
+            <div><i class="fas fa-dust"></i> <strong>PM10:</strong> ${pm10} <span style="color:${isPM10Good ? '#a3e4a1' : '#ffaa88'}">${isPM10Good ? 'Good' : 'Moderate+'}</span></div>
+            <div><i class="fas fa-sun"></i> <strong>O₃:</strong> ${o3} <span style="color:${isO3Good ? '#a3e4a1' : '#ffaa88'}">${isO3Good ? 'Safe' : 'Caution'}</span></div>
+          </div>
+          <hr style="border-color:#2c4b6e; margin: 12px 0">
+          <div style="display: flex; gap: 20px; flex-wrap:wrap;">
+            <div><i class="fas fa-check-circle" style="color:#6fcf97"></i> <strong>Good elements:</strong> ${goodElementsList.join(', ') || 'None notable'}</div>
+            <div><i class="fas fa-exclamation-triangle" style="color:#e67e22"></i> <strong>Bad elements:</strong> ${badElementsList.join(', ') || 'None detected'}</div>
+          </div>
+        </div>
+      `;
+      
+      const finalLeftContent = goodBadHtml + pollutantHtml;
+      document.getElementById("dynamicAqiContent").innerHTML = finalLeftContent;
+      
+      // ---- generate simulated history based on current AQI & realistic variation (show past 10 points)
+      const historyArray = generateSmartHistory(aqiMain, components);
+      drawChart(historyArray);
+      
+      // ---- AI prediction based on moving average + trend
+      const predictionValue = computePrediction(historyArray);
+      document.getElementById("predictionValue").innerHTML = predictionValue;
+      
+      // ---- update right panel quality factor badges (PM2.5, Ozone, Overall)
+      updateQualityFactorBadges(components, aqiMain);
+      
+      // ---- detailed health advisory + good/bad summary
+      const advisoryHtml = generateHealthAdvice(aqiDetails, goodElementsList, badElementsList, tempC, humidity);
+      document.getElementById("healthAdvice").innerHTML = advisoryHtml;
+      
+      // update city name on title card (optional)
+      document.querySelector(".card-title").innerHTML = `<i class="fas fa-wind"></i> Air Quality Index · ${cityName.toUpperCase()}`;
+      
+    } catch (err) {
+      console.error(err);
+      alert("Network/API error. Please check your connection or API key permissions.");
+    }
+  }
+  
+  // generate realistic past data (simulates previous 10 hours based on current AQI + slight drift)
+  function generateSmartHistory(currentAQI, components) {
+    let history = [];
+    let base = currentAQI;
+    // create mild variation but bound 1-5
+    for (let i = 0; i < 10; i++) {
+      let variation = (Math.random() * 1.4) - 0.7; // -0.7 to +0.7
+      let val = base + variation;
+      if (i > 5) val += (Math.random() * 0.5 - 0.2);
+      val = Math.min(5, Math.max(1, val));
+      history.push(parseFloat(val.toFixed(1)));
+      // slight random walk
+      base = val;
+    }
+    // ensure at least 10 points
+    return history;
+  }
+  
+  function drawChart(dataPoints) {
+    const ctx = document.getElementById('aqiChart').getContext('2d');
+    if (currentChart) currentChart.destroy();
+    const labels = Array.from({length: 10}, (_, i) => `${i-10}h`);
+    currentChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'AQI Level (1=Good → 5=Hazardous)',
+          data: dataPoints,
+          borderColor: '#4cd9e4',
+          backgroundColor: 'rgba(76, 217, 228, 0.1)',
+          borderWidth: 3,
+          pointBackgroundColor: '#f7d44a',
+          pointBorderColor: '#fff',
+          pointRadius: 4,
+          pointHoverRadius: 7,
+          tension: 0.2,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          y: {
+            min: 1,
+            max: 5,
+            title: { display: true, text: 'AQI Band (1-5)', color: '#ddd' },
+            ticks: { stepSize: 1, callback: (val) => { if(val===1)return'Good'; if(val===2)return'Fair'; if(val===3)return'Moderate'; if(val===4)return'Unhealthy'; return'Severe'; }, color:'#fff' }
+          },
+          x: { title: { display: true, text: 'Past hours', color: '#ddd' }, ticks: { color: '#fff' } }
+        },
+        plugins: { legend: { labels: { color: '#f0f0f0' } } }
+      }
+    });
+  }
+  
+  function computePrediction(history) {
+    let sum = history.reduce((a,b)=>a+b,0);
+    let avg = sum / history.length;
+    let last = history[history.length-1];
+    let trend = last - history[history.length-2];
+    let predicted = avg + (trend * 0.5);
+    predicted = Math.min(5, Math.max(1, Math.round(predicted*10)/10));
+    let predRound = Math.round(predicted);
+    let aqiDetail = getAQIDetails(predRound);
+    return `${predRound} (${aqiDetail.category}) ${aqiDetail.emoji}`;
+  }
+  
+  function updateQualityFactorBadges(components, aqiMain) {
+    let pm25 = components.pm2_5 || 0;
+    let pm25status = pm25 <= 35 ? '✅ Good PM2.5' : (pm25 <= 75 ? '⚠️ Moderate PM2.5' : '🔴 Unhealthy PM2.5');
+    let o3 = components.o3 || 0;
+    let ozoneStatus = o3 <= 100 ? '🍃 Safe Ozone' : (o3 <= 160 ? '⚠️ Elevated O₃' : '☠️ High Ozone');
+    let overall = aqiMain === 1 ? 'Excellent 💚' : aqiMain === 2 ? 'Fair 🟡' : aqiMain === 3 ? 'Unhealthy for sensitive 🟠' : aqiMain === 4 ? 'Unhealthy 🔴' : 'Hazardous 🟣';
+    document.getElementById("pm25Status").innerHTML = `<strong>PM2.5</strong><br>${pm25status}`;
+    document.getElementById("ozoneStatus").innerHTML = `<strong>Ozone</strong><br>${ozoneStatus}`;
+    document.getElementById("overallStatus").innerHTML = `<strong>Overall</strong><br>${overall}`;
+  }
+  
+  function generateHealthAdvice(aqiDetails, goodList, badList, temp, humidity) {
+    let goodHtml = goodList.length ? goodList.map(g => `<span style="background:#1e4d2e70; padding:5px 12px; border-radius:40px;"><i class="fas fa-thumbs-up"></i> ${g}</span>`).join('') : '✨ No critical good markers';
+    let badHtml = badList.length ? badList.map(b => `<span style="background:#8b3c2b70; padding:5px 12px; border-radius:40px;"><i class="fas fa-skull"></i> ${b}</span>`).join('') : '✅ No severe bad elements';
+    let tempAdvice = temp > 30 ? '🌡️ High temp + pollution may increase discomfort' : (temp < 5 ? '❄️ Cold air traps pollutants' : '🌿 Moderate temperature');
+    return `
+      <div style="flex:1; min-width:200px;"><i class="fas fa-heartbeat"></i> <strong>Health Insight:</strong> ${aqiDetails.healthTip} ${tempAdvice}</div>
+      <div style="flex:1; min-width:200px;"><i class="fas fa-seedling"></i> <strong>🌱 Good Elements:</strong><br/> ${goodHtml}</div>
+      <div style="flex:1; min-width:200px;"><i class="fas fa-biohazard"></i> <strong>⚠️ Bad Elements:</strong><br/> ${badHtml}</div>
+    `;
+  }
+  
+  // auto load default city on window load
+  window.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("city").value = "New York";
+    searchWeatherAndAQI();
+  });
+</script>
+</body>
+</html>
